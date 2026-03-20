@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: games
+    // Document ID: {gameId}
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required)
+    //   - coverUrl: string (required)
+    //   - ratings: map (required)
+    //   - repo: string (required)
+    //   - maleLeads: list (required)
+    //   - maleLeadRanking: list (required)
+    //
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the user is the admin
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.email == "shenyang.zju@gmail.com" && request.auth.token.email_verified == true;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate string length
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate URL format (must start with https:// or http:// or be empty)
+    function isValidUrl(url) {
+      return url is string &&
+        (url == "" || url.matches("^https://.*") || url.matches("^http://.*") || url.matches("^data:image/.*"));
+    }
+
+    function isValidRating(rating) {
+      return rating is map &&
+             rating.keys().hasAll(['overall', 'story', 'romance', 'writing', 'characterDesign', 'fun', 'depth']) &&
+             rating.overall is number &&
+             rating.story is number &&
+             rating.romance is number &&
+             rating.writing is number &&
+             rating.characterDesign is number &&
+             rating.fun is number &&
+             rating.depth is number;
+    }
+
+    function isValidGame() {
+      return hasRequiredFields(['id', 'name', 'coverUrl', 'ratings', 'repo', 'maleLeads', 'maleLeadRanking']) &&
+             validStringLength('id', 1, 100) &&
+             validStringLength('name', 1, 200) &&
+             isValidUrl(request.resource.data.coverUrl) &&
+             isValidRating(request.resource.data.ratings) &&
+             request.resource.data.repo is string &&
+             request.resource.data.repo.size() <= 100000 &&
+             request.resource.data.maleLeads is list &&
+             request.resource.data.maleLeadRanking is list;
+    }
+
+    match /games/{gameId} {
+      allow read: if true; // Publicly readable
+      allow create: if isAdmin() && isValidGame();
+      allow update: if isAdmin() && isValidGame();
+      allow delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "entities": {
+    "Rating": {
+      "title": "Rating",
+      "description": "Ratings for various aspects",
+      "type": "object",
+      "properties": {
+        "overall": { "type": "number" },
+        "story": { "type": "number" },
+        "romance": { "type": "number" },
+        "writing": { "type": "number" },
+        "characterDesign": { "type": "number" },
+        "fun": { "type": "number" },
+        "depth": { "type": "number" }
+      },
+      "required": ["overall", "story", "romance", "writing", "characterDesign", "fun", "depth"]
+    },
+    "ImageWithComment": {
+      "title": "ImageWithComment",
+      "description": "An image with an optional comment",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "url": { "type": "string" },
+        "comment": { "type": "string" }
+      },
+      "required": ["id", "url", "comment"]
+    },
+    "MaleLead": {
+      "title": "MaleLead",
+      "description": "A male lead character in a game",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "avatarUrl": { "type": "string" },
+        "portraitUrl": { "type": "string" },
+        "ratings": { "$ref": "#/entities/Rating" },
+        "repo": { "type": "string" },
+        "cgs": {
+          "type": "array",
+          "items": { "$ref": "#/entities/ImageWithComment" }
+        },
+        "dialogues": {
+          "type": "array",
+          "items": { "$ref": "#/entities/ImageWithComment" }
+        }
+      },
+      "required": ["id", "name", "avatarUrl", "portraitUrl", "ratings", "repo", "cgs", "dialogues"]
+    },
+    "Game": {
+      "title": "Game",
+      "description": "An otome game",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "coverUrl": { "type": "string" },
+        "ratings": { "$ref": "#/entities/Rating" },
+        "repo": { "type": "string" },
+        "maleLeads": {
+          "type": "array",
+          "items": { "$ref": "#/entities/MaleLead" }
+        },
+        "maleLeadRanking": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "required": ["id", "name", "coverUrl", "ratings", "repo", "maleLeads", "maleLeadRanking"]
+    }
+  },
+  "firestore": {
+    "/games/{gameId}": {
+      "schema": "#/entities/Game",
+      "description": "Stores all the games and their male leads"
+    }
+  }
+}
